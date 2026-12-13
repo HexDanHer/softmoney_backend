@@ -40,7 +40,8 @@ renovación del token.
 | GET/POST | `/api/stock-movements/` | Listar / crear movimientos |
 
 Usa `?search=agua` para buscar por nombre o SKU, `?category=1` para filtrar
-productos y `?page=2` para paginar. El tamaño predeterminado es 20. La respuesta
+productos y `?page=2` para paginar. El tamaño predeterminado es 20 y se
+amplía con `?page_size=100` (máximo 200). La respuesta
 de categorías también incluye `products_count`, el total de productos asociados.
 
 ## Ejemplos JSON

@@ -25,10 +25,11 @@ class EmployeeViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def retire(self, request, code=None):
         employee = self.get_object()
-        retired_at = date.today().isoformat()
+        today = date.today()
+        retired_at = today.isoformat()
         employee.estado = Employee.Status.INACTIVO
         employee.is_retired = True
-        employee.fecha_retiro = retired_at
+        employee.fecha_retiro = today
         timeline = list(employee.timeline or [])
         timeline.append(
             {
@@ -47,7 +48,18 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         employee = self.get_object()
         role = (request.data.get("role") or employee.cargo).strip()
         department = (request.data.get("department") or employee.departamento).strip()
-        reentry_date = request.data.get("date") or date.today().isoformat()
+        try:
+            reentry_day = (
+                date.fromisoformat(request.data["date"])
+                if request.data.get("date")
+                else date.today()
+            )
+        except (TypeError, ValueError):
+            return Response(
+                {"detail": "La fecha de reingreso debe tener el formato AAAA-MM-DD."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        reentry_date = reentry_day.isoformat()
         contract = request.data.get("contract")
 
         if not contract or not isinstance(contract, dict):
@@ -61,7 +73,7 @@ class EmployeeViewSet(viewsets.ModelViewSet):
         employee.estado = Employee.Status.ACTIVO
         employee.is_retired = False
         employee.fecha_retiro = None
-        employee.fecha_reingreso = reentry_date
+        employee.fecha_reingreso = reentry_day
 
         contracts = list(employee.contracts or [])
         contracts.append(contract)
@@ -99,7 +111,11 @@ class LeaveRequestViewSet(
     mixins.UpdateModelMixin,
     viewsets.GenericViewSet,
 ):
-    queryset = LeaveRequest.objects.select_related("employee").all()
+    # Solo se expone el código del empleado: no se leen sus columnas JSON.
+    queryset = LeaveRequest.objects.select_related("employee").only(
+        *(field.attname for field in LeaveRequest._meta.concrete_fields),
+        "employee__code",
+    )
     serializer_class = LeaveRequestSerializer
     permission_classes = [IsAuthenticated]
     lookup_field = "uid"

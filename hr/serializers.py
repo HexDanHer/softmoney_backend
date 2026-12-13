@@ -226,9 +226,14 @@ class EmployeeSerializer(serializers.ModelSerializer):
             self._apply_history_payload(employee, history_payload)
         employee.save()
 
-        for leave_data in leave_requests_data:
-            uid = leave_data.pop("uid", None) or f"leave-{uuid.uuid4().hex[:10]}"
-            LeaveRequest.objects.create(uid=uid, employee=employee, **leave_data)
+        LeaveRequest.objects.bulk_create(
+            LeaveRequest(
+                uid=leave_data.pop("uid", None) or f"leave-{uuid.uuid4().hex[:10]}",
+                employee=employee,
+                **leave_data,
+            )
+            for leave_data in leave_requests_data
+        )
 
         return employee
 

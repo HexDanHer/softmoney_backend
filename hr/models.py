@@ -88,6 +88,11 @@ class LeaveRequest(models.Model):
 
     class Meta:
         ordering = ["-started_at", "-created_at"]
+        indexes = [
+            models.Index(
+                fields=["-started_at", "-created_at"], name="leave_recent_idx"
+            ),
+        ]
 
     def __str__(self):
         return f"{self.type} ({self.employee.code}) - {self.status}"

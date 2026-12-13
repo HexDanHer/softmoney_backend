@@ -60,6 +60,32 @@ class HrApiTests(TestCase):
         self.assertFalse(reenter_res.data["isRetired"])
         self.assertEqual(reenter_res.data["cargo"], "Contadora Senior")
 
+    def test_reenter_rejects_invalid_date(self):
+        Employee.objects.create(
+            code="AM-009", nombre="Ana", cargo="Analista",
+            departamento="Financiera", fecha_ingreso="2020-01-10",
+        )
+        res = self.client.post(
+            "/api/hr/employees/AM-009/reenter/",
+            {"date": "ayer", "contract": {"id": "c1"}},
+            format="json",
+        )
+        self.assertEqual(res.status_code, 400)
+
+    def test_leave_request_list_uses_one_query(self):
+        employee = Employee.objects.create(
+            code="AM-001", nombre="María", cargo="Gerente",
+            departamento="Dirección", fecha_ingreso="2020-01-10",
+        )
+        for index in range(3):
+            LeaveRequest.objects.create(
+                uid=f"leave-{index}", employee=employee, type="Permiso",
+                started_at="2026-12-01", ended_at="2026-12-02", days=2,
+            )
+        with self.assertNumQueries(1):
+            res = self.client.get("/api/hr/leave-requests/")
+        self.assertEqual([row["employee"] for row in res.data], ["AM-001"] * 3)
+
     def test_create_and_update_leave_request(self):
         employee = Employee.objects.create(
             code="AM-001",

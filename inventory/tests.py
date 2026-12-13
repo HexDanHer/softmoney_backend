@@ -122,6 +122,17 @@ class InventoryApiTests(TestCase):
         self.assertEqual(response.data["count"], 21)
         self.assertEqual(len(response.data["results"]), 1)
 
+    def test_page_size_can_be_requested_up_to_the_maximum(self):
+        Category.objects.bulk_create(
+            Category(name=f"Categoría {index:03d}") for index in range(210)
+        )
+
+        response = self.client.get("/api/categories/?page_size=100")
+        self.assertEqual(len(response.data["results"]), 100)
+
+        response = self.client.get("/api/categories/?page_size=5000")
+        self.assertEqual(len(response.data["results"]), 200)
+
     def test_products_can_be_filtered_by_category(self):
         other_category = Category.objects.create(name="Lácteos")
         Product.objects.create(

@@ -31,7 +31,7 @@ class SupplierViewSet(viewsets.ModelViewSet):
 
 
 class ProductViewSet(viewsets.ModelViewSet):
-    queryset = Product.objects.select_related("category", "supplier").order_by("id")
+    queryset = Product.objects.order_by("id")
     serializer_class = ProductSerializer
     permission_classes = [IsAuthenticated]
     filterset_fields = ["category"]
@@ -52,9 +52,7 @@ class ProductViewSet(viewsets.ModelViewSet):
 class StockMovementViewSet(
     mixins.ListModelMixin, mixins.CreateModelMixin, viewsets.GenericViewSet
 ):
-    queryset = StockMovement.objects.select_related(
-        "product", "created_by"
-    ).all()
+    queryset = StockMovement.objects.all()
     serializer_class = StockMovementSerializer
     permission_classes = [IsAuthenticated]
     filterset_fields = ["product", "movement_type"]
